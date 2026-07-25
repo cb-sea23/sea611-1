@@ -1,0 +1,10 @@
+{
+  "name": "gdp-explorer",
+  "version": "1.0.0",
+  "description": "World Bank GDP Per Capita Explorer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}

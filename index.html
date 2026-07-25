@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global GDP Per Capita Explorer (1960 - 2025) | World Bank Data</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js & ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Top Header Navigation -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-logo">
+                    <i data-lucide="globe-2"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>World Bank GDP Explorer</h1>
+                    <p class="subtitle">GDP per capita (current US$) &bull; 1960 &ndash; 2025 Historical Trajectory</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="live-pulse-badge">
+                    <span class="pulse-dot"></span>
+                    <span>WDI 2026 Engine</span>
+                </div>
+                <div class="dataset-badge">
+                    <i data-lucide="database"></i>
+                    <span>217 Economies</span>
+                </div>
+                <button id="themeToggleBtn" class="icon-btn" title="Toggle Light/Dark Theme">
+                    <i data-lucide="moon" id="themeIcon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Timeline & Playback Control Bar -->
+        <section class="timeline-bar glass-panel">
+            <div class="playback-controls">
+                <button id="playPauseBtn" class="btn btn-primary btn-icon">
+                    <i data-lucide="play" id="playIcon"></i>
+                    <span id="playText">Play Race</span>
+                </button>
+                <div class="speed-pills">
+                    <button class="speed-pill-btn" data-speed="1000">1x</button>
+                    <button class="speed-pill-btn active" data-speed="500">2x</button>
+                    <button class="speed-pill-btn" data-speed="250">4x</button>
+                </div>
+            </div>
+            
+            <div class="slider-container">
+                <span class="year-label min-year">1960</span>
+                <input type="range" id="yearSlider" min="1960" max="2025" value="2024" step="1">
+                <span class="year-label max-year">2025</span>
+            </div>
+
+            <div class="current-year-badge">
+                <span class="year-display" id="selectedYearDisplay">2024</span>
+            </div>
+        </section>
+
+        <!-- KPI Hero Summary Cards -->
+        <section class="kpi-grid">
+            <div class="kpi-card glass-panel accent-blue">
+                <div class="kpi-icon"><i data-lucide="trending-up"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-title">Global Median GDP/Capita</span>
+                    <h2 class="kpi-value" id="kpiGlobalAvg">$0</h2>
+                    <span class="kpi-subtext" id="kpiGlobalAvgSub">In <span class="active-year">2024</span> across 217 nations</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glass-panel accent-emerald">
+                <div class="kpi-icon"><i data-lucide="award"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-title">Highest GDP per Capita</span>
+                    <h2 class="kpi-value" id="kpiTopCountry">$0</h2>
+                    <span class="kpi-subtext" id="kpiTopCountryName">Top Economy</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glass-panel accent-purple">
+                <div class="kpi-icon"><i data-lucide="zap"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-title">50-Year Growth Leader</span>
+                    <h2 class="kpi-value" id="kpiGrowthLeader">+0%</h2>
+                    <span class="kpi-subtext" id="kpiGrowthLeaderName">Highest Surge</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glass-panel accent-amber">
+                <div class="kpi-icon"><i data-lucide="pie-chart"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-title">High Income Economies</span>
+                    <h2 class="kpi-value" id="kpiHighIncomeCount">0</h2>
+                    <span class="kpi-subtext" id="kpiHighIncomeSub">Out of 217 tracked</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Charts Section Grid -->
+        <main class="dashboard-grid">
+            <!-- Left Panel: Animated Bar Race (Top 15 Economies) -->
+            <section class="chart-card glass-panel grid-col-6">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="bar-chart-3"></i>
+                        <h3>Top 15 Leaderboard Race</h3>
+                    </div>
+                    <div class="card-actions">
+                        <span class="badge" id="raceYearBadge">2024</span>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <div id="barRaceChart" style="width: 100%; height: 420px;"></div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Multi-Country Time-Series Line Trajectory -->
+            <section class="chart-card glass-panel grid-col-6">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="line-chart"></i>
+                        <h3>Historical Trajectory & Comparison</h3>
+                    </div>
+                    <div class="card-actions">
+                        <div class="scale-toggle">
+                            <button id="scaleLinearBtn" class="toggle-btn active">Linear</button>
+                            <button id="scaleLogBtn" class="toggle-btn">Logarithmic</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="preset-bar">
+                    <span class="preset-label">Presets:</span>
+                    <button class="preset-chip active" data-preset="top5">Top 5 Economies</button>
+                    <button class="preset-chip" data-preset="g7">G7 Nations</button>
+                    <button class="preset-chip" data-preset="brics">BRICS</button>
+                    <button class="preset-chip" data-preset="tigers">Asian Tigers</button>
+                    <button class="preset-chip" data-preset="regional">Regional Averages</button>
+                </div>
+
+                <div class="search-select-container">
+                    <select id="countrySelect" multiple style="width: 100%; height: 60px;"></select>
+                </div>
+
+                <div class="chart-body">
+                    <canvas id="lineChart" height="320"></canvas>
+                </div>
+            </section>
+
+            <!-- Row 2: Income & Regional Distribution Analytics -->
+            <section class="chart-card glass-panel grid-col-4">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="pie-chart"></i>
+                        <h3>Income Group Breakdown</h3>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="incomePieChart" height="280"></canvas>
+                </div>
+            </section>
+
+            <section class="chart-card glass-panel grid-col-8">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="layers"></i>
+                        <h3>Regional Averages Over Time (1960–2025)</h3>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="regionalLineChart" height="280"></canvas>
+                </div>
+            </section>
+
+            <!-- Row 3: Advanced BoxPlot & Scatter Plot Correlation Analytics -->
+            <section class="chart-card glass-panel grid-col-6">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="box"></i>
+                        <h3>Regional Inequality & Wealth Dispersion (BoxPlot)</h3>
+                    </div>
+                    <div class="card-actions">
+                        <span class="badge" id="boxplotYearBadge">2024</span>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <div id="boxplotChart" style="width: 100%; height: 380px;"></div>
+                </div>
+            </section>
+
+            <section class="chart-card glass-panel grid-col-6">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="scatter-chart"></i>
+                        <h3>GDP Level vs. 10-Year Growth Rate (Scatter Plot)</h3>
+                    </div>
+                    <div class="card-actions">
+                        <button id="scatterLogToggleBtn" class="toggle-btn active">Log X Scale</button>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <div id="scatterChart" style="width: 100%; height: 380px;"></div>
+                </div>
+            </section>
+
+            <!-- Row 4: Multi-Dimensional Economy Radar Comparison -->
+            <section class="chart-card glass-panel grid-col-12">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="radar"></i>
+                        <h3>Multi-Dimensional Economy Performance Radar</h3>
+                    </div>
+                    <div class="card-actions">
+                        <div class="preset-bar">
+                            <span class="preset-label">Compare:</span>
+                            <button class="radar-preset-chip active" data-countries="USA,CHN,DEU,IND,JPN">Superpowers</button>
+                            <button class="radar-preset-chip" data-countries="CHE,NOR,SGP,LUX,IRL">Wealth Leaders</button>
+                            <button class="radar-preset-chip" data-countries="BRA,RUS,IND,CHN,ZAF">BRICS</button>
+                            <button class="radar-preset-chip" data-countries="KOR,TWN,SGP,HKG">Asian Tigers</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <div id="radarChart" style="width: 100%; height: 420px;"></div>
+                </div>
+            </section>
+
+            <!-- Row 5: Country Deep-Dive Profile Card & Special Notes -->
+            <section class="chart-card glass-panel grid-col-12" id="countryDeepDiveSection">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="search-code"></i>
+                        <h3>Country Economic Inspector & Metadata Notes</h3>
+                    </div>
+                    <div class="card-actions">
+                        <select id="deepDiveCountrySelect" class="form-select" style="min-width: 220px;"></select>
+                    </div>
+                </div>
+                <div class="deep-dive-grid">
+                    <div class="deep-dive-info">
+                        <div class="country-header-row">
+                            <h2 id="ddCountryName">United States</h2>
+                            <span class="country-code-badge" id="ddCountryCode">USA</span>
+                        </div>
+                        <div class="country-meta-tags">
+                            <span class="tag tag-region" id="ddRegion"><i data-lucide="map-pin"></i> North America</span>
+                            <span class="tag tag-income" id="ddIncome"><i data-lucide="dollar-sign"></i> High income</span>
+                        </div>
+
+                        <div class="dd-stats-row">
+                            <div class="dd-stat">
+                                <span class="label">Latest GDP/Capita (2024)</span>
+                                <span class="val" id="ddLatestGdp">$0</span>
+                            </div>
+                            <div class="dd-stat">
+                                <span class="label">Historical Peak</span>
+                                <span class="val" id="ddPeakGdp">$0 (2024)</span>
+                            </div>
+                            <div class="dd-stat">
+                                <span class="label">50-Yr Total Growth</span>
+                                <span class="val" id="ddTotalGrowth">+0%</span>
+                            </div>
+                            <div class="dd-stat">
+                                <span class="label">Data Points Recorded</span>
+                                <span class="val" id="ddDataPoints">66 / 66 Years</span>
+                            </div>
+                        </div>
+
+                        <div class="special-notes-box">
+                            <div class="notes-header">
+                                <i data-lucide="info"></i>
+                                <span>World Bank Special Notes & Methodology</span>
+                            </div>
+                            <p id="ddSpecialNotes">No special notes available for this country.</p>
+                        </div>
+                    </div>
+
+                    <div class="deep-dive-chart">
+                        <canvas id="deepDiveChart" height="250"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Row 4: Interactive Dataset Explorer & Export Table -->
+            <section class="chart-card glass-panel grid-col-12">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="table"></i>
+                        <h3>Comprehensive Dataset Explorer</h3>
+                    </div>
+                    <div class="card-actions">
+                        <button id="exportCsvBtn" class="btn btn-secondary">
+                            <i data-lucide="download"></i> Export Filtered CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-filters">
+                    <div class="filter-group">
+                        <i data-lucide="search" class="filter-icon"></i>
+                        <input type="text" id="tableSearchInput" placeholder="Search country or code...">
+                    </div>
+                    <div class="filter-group">
+                        <select id="regionFilterSelect" class="form-select">
+                            <option value="">All Regions</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="incomeFilterSelect" class="form-select">
+                            <option value="">All Income Groups</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table" id="gdpDataTable">
+                        <thead>
+                            <tr>
+                                <th data-sort="name">Country Name <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="code">Code <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="region">Region <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="income_group">Income Group <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="1970">1970 GDP <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="2000">2000 GDP <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="2024">2024 GDP <i data-lucide="chevrons-up-down"></i></th>
+                                <th data-sort="growth">Growth (1970-2024) <i data-lucide="chevrons-up-down"></i></th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Populated dynamically by app.js -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-pagination">
+                    <span id="tableInfo">Showing 1 to 15 of 217 entries</span>
+                    <div class="pagination-controls" id="paginationControls">
+                        <!-- Buttons populated by JS -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Data Source: <a href="https://worldbank.org" target="_blank" rel="noopener">World Bank World Development Indicators (WDI)</a> &bull; GDP per capita (current US$) NY.GDP.PCAP.CD</p>
+        </footer>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
